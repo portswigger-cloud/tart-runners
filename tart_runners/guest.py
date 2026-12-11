@@ -89,7 +89,7 @@ class Guest:
         # the agent's code requirement. Writing them needs SIP off in the image.
         self.run(
             f"agent=$(realpath {GUEST_AGENT}) || exit 1;"
-            " requirement=$(codesign -d -r- \"$agent\" 2>/dev/null | sed -n 's/^designated => //p');"
+            " requirement=$(codesign -d -r- \"$agent\" 2>/dev/null | sed -n 's/^#* *designated => //p');"
             " blob=$(mktemp) && printf '%s' \"$requirement\" | csreq -r- -b \"$blob\";"
             " csreq=$(xxd -p \"$blob\" | tr -d '\\n');"
             ' [ -n "$requirement" ] && [ -n "$csreq" ] || exit 1;'
