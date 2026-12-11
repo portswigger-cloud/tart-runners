@@ -123,9 +123,6 @@ class FakeGuest:
     def install_runner(self, tarball):
         self.tarball = tarball
 
-    def allow_ui_automation(self):
-        pass
-
     def start_runner(self, jit_config, log, tart, vm):
         tart.calls.append(("start_runner", vm))
         return self.job or Process(self.runner_exit)

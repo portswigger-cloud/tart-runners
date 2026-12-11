@@ -25,12 +25,3 @@ class GuestTest(unittest.TestCase):
         process.stdin.write.assert_called_once_with(b"s3cret\n")
         process.stdin.close.assert_called_once_with()
         subprocess.run(["/bin/bash", "-n", "-c", tart.command], check=True)
-
-    def test_ui_automation_grants_are_valid_shell(self):
-        with mock.patch.object(self.guest, "run") as run:
-            self.guest.allow_ui_automation()
-        (command,), _ = run.call_args
-        for service in ("Accessibility", "ScreenCapture", "PostEvent"):
-            self.assertIn(service, command)
-        for shell in ("/bin/bash", "/bin/zsh"):
-            subprocess.run([shell, "-n", "-c", command], check=True)

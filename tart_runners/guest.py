@@ -22,8 +22,6 @@ SSH_OPTIONS = [
 ]
 
 RUNNER_TARBALL = "actions-runner.tar.gz"
-GUEST_AGENT = "/opt/homebrew/bin/tart-guest-agent"
-UI_AUTOMATION_SERVICES = ("Accessibility", "ScreenCapture", "PostEvent")
 
 
 class GuestError(Exception):
@@ -81,27 +79,6 @@ class Guest:
             f" && tar -xzf {RUNNER_TARBALL} -C actions-runner && rm {RUNNER_TARBALL}"
             f" && /bin/zsh -lc 'echo $PATH' > actions-runner/.path",
             timeout=300,
-        )
-
-    def allow_ui_automation(self):
-        # macOS holds the guest agent responsible for everything a job starts, so these grants
-        # let jobs send input and capture the screen. macOS ignores a grant that doesn't carry
-        # the agent's code requirement. Writing them needs SIP off in the image.
-        self.run(
-            f"agent=$(realpath {GUEST_AGENT}) || exit 1;"
-            " cdhash=$(codesign -dvvv \"$agent\" 2>&1 | sed -n 's/^CDHash=//p');"
-            ' [ -n "$cdhash" ] || exit 1;'
-            " blob=$(mktemp) && printf 'cdhash H\"%s\"' \"$cdhash\" | csreq -r- -b \"$blob\" || exit 1;"
-            " csreq=$(xxd -p \"$blob\" | tr -d '\\n');"
-            ' [ -n "$csreq" ] || exit 1;'
-            ' for db in "/Library/Application Support/com.apple.TCC/TCC.db"'
-            ' "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do'
-            f" for service in {' '.join(UI_AUTOMATION_SERVICES)}; do"
-            ' sudo -n sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client_type, client,'
-            " auth_value, auth_reason, auth_version, csreq, indirect_object_identifier_type,"
-            " indirect_object_identifier)"
-            " VALUES ('kTCCService$service', 1, '$agent', 2, 0, 1, X'$csreq', NULL, 'UNUSED')\" || exit 1;"
-            " done; done"
         )
 
     def start_runner(self, jit_config, log, tart, vm):

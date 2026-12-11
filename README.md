@@ -10,8 +10,9 @@ Each Mac runs up to two slots (Apple's licence allows two macOS VMs per Mac). A 
 4. Run one job, then delete the VM and the registration.
 
 The runner starts through [Tart's guest agent](https://github.com/cirruslabs/tart-guest-agent), so jobs run in the VM's
-GUI login session and can open windows, send input and capture the screen. The image needs the guest agent running as
-a launch agent, auto-login for `vm.username`, and System Integrity Protection off. Cirrus Labs' images have all three.
+GUI login session and can open windows. The image needs the guest agent running as a launch agent and auto-login for
+`vm.username`. To send input and capture the screen, jobs also need the image to grant the guest agent those
+permissions, which needs a signed guest agent (0.14 or later). Current Cirrus Labs images have all of this.
 
 It's plain Python 3.11+ with no dependencies, inspired by [Sand](https://github.com/khoi/sand).
 
