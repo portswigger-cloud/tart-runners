@@ -89,10 +89,11 @@ class Guest:
         # the agent's code requirement. Writing them needs SIP off in the image.
         self.run(
             f"agent=$(realpath {GUEST_AGENT}) || exit 1;"
-            " requirement=$(codesign -d -r- \"$agent\" 2>/dev/null | sed -n 's/^#* *designated => //p');"
-            " blob=$(mktemp) && printf '%s' \"$requirement\" | csreq -r- -b \"$blob\";"
+            " cdhash=$(codesign -dvvv \"$agent\" 2>&1 | sed -n 's/^CDHash=//p');"
+            ' [ -n "$cdhash" ] || exit 1;'
+            " blob=$(mktemp) && printf 'cdhash H\"%s\"' \"$cdhash\" | csreq -r- -b \"$blob\" || exit 1;"
             " csreq=$(xxd -p \"$blob\" | tr -d '\\n');"
-            ' [ -n "$requirement" ] && [ -n "$csreq" ] || exit 1;'
+            ' [ -n "$csreq" ] || exit 1;'
             ' for db in "/Library/Application Support/com.apple.TCC/TCC.db"'
             ' "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do'
             f" for service in {' '.join(UI_AUTOMATION_SERVICES)}; do"
