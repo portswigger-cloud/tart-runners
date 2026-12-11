@@ -9,6 +9,14 @@ Each Mac runs up to two slots (Apple's licence allows two macOS VMs per Mac). A 
 3. Register a single-use runner with a [JIT config](https://docs.github.com/en/rest/actions/self-hosted-runners#create-configuration-for-a-just-in-time-runner-for-an-organization), named `<host>-<slot>-<random>`.
 4. Run one job, then delete the VM and the registration.
 
+The runner starts through [Tart's guest agent](https://github.com/cirruslabs/tart-guest-agent), so jobs run in the VM's
+GUI login session and can open windows. The image needs the guest agent running as a launch agent and auto-login for
+`vm.username`. To send input and capture the screen, jobs also need the image to grant the guest agent those
+permissions, which needs a signed guest agent (0.14 or later). Current Cirrus Labs images have all of this.
+
+`vm.display` fixes the VM's screen size, for jobs that compare screenshots. `vm.disk_gb` grows the image's disk before
+boot, and the guest agent's daemon then expands the filesystem to fill it.
+
 It's plain Python 3.11+ with no dependencies, inspired by [Sand](https://github.com/khoi/sand).
 
 ## Configuration

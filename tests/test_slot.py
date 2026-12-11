@@ -62,8 +62,11 @@ class FakeTart:
         self.calls.append(("clone", image, name, insecure))
         self.vms.add(name)
 
-    def configure(self, name, cpu, memory_gb):
-        pass
+    def configure(self, name, cpu, memory_gb, display, disk_gb):
+        self.calls.append(("configure", name, display, disk_gb))
+
+    def wait_for_agent(self, name, timeout):
+        self.calls.append(("wait_for_agent", name))
 
     def mac(self, name):
         return "aa:bb:cc:dd:ee:ff"
@@ -120,7 +123,8 @@ class FakeGuest:
     def install_runner(self, tarball):
         self.tarball = tarball
 
-    def start_runner(self, jit_config, log):
+    def start_runner(self, jit_config, log, tart, vm):
+        tart.calls.append(("start_runner", vm))
         return self.job or Process(self.runner_exit)
 
 
@@ -128,7 +132,7 @@ def config(slots=2):
     return Config(
         host="Mini",
         github=GitHubConfig("org", 1, Path("/key.pem"), "Default", ("self-hosted", "x")),
-        vm=VM("registry/image:tag", True, "admin", "admin", None, None),
+        vm=VM("registry/image:tag", True, "admin", "admin", None, None, "1920x1080", 500),
         runner_version="latest",
         slots=slots,
         max_vm_hours=24,
@@ -173,6 +177,11 @@ class SlotTest(unittest.TestCase):
         self.assertTrue(name.startswith("mini-1-"))
         self.assertEqual((labels, group), (("self-hosted", "x"), 1))
         self.assertEqual(self.github.deleted, [99])
+        self.assertIn(("configure", "tart-runners-1", "1920x1080", 500), self.tart.calls)
+        self.assertLess(
+            self.tart.calls.index(("wait_for_agent", "tart-runners-1")),
+            self.tart.calls.index(("start_runner", "tart-runners-1")),
+        )
         self.assertEqual(read_status(self.home, 1)["state"], "ready")
 
     def test_removes_the_vm_when_ssh_never_comes_up(self):

@@ -1,5 +1,6 @@
 import json
 import subprocess
+import time
 from pathlib import Path
 
 
@@ -17,12 +18,16 @@ class Tart:
     def clone(self, image, name, insecure=False):
         self._run("clone", image, name, *(["--insecure"] if insecure else []), timeout=None)
 
-    def configure(self, name, cpu=None, memory_gb=None):
+    def configure(self, name, cpu=None, memory_gb=None, display=None, disk_gb=None):
         args = []
         if cpu:
             args += ["--cpu", str(cpu)]
         if memory_gb:
             args += ["--memory", str(memory_gb * 1024)]
+        if display:
+            args += ["--display", display]
+        if disk_gb:
+            args += ["--disk-size", str(disk_gb)]
         if args:
             self._run("set", name, *args)
 
@@ -30,6 +35,26 @@ class Tart:
         return subprocess.Popen(
             [self.binary, "run", "--no-graphics", "--no-audio", name],
             stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
+
+    def wait_for_agent(self, name, timeout):
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                self._run("exec", name, "true", timeout=20)
+                return
+            except TartError as e:
+                if time.monotonic() > deadline:
+                    raise TartError(f"guest agent in {name} not reachable after {timeout}s: {e}") from e
+            time.sleep(2)
+
+    def exec(self, name, command, log):
+        """Runs a shell command in the VM's GUI login session, with stdin attached."""
+        return subprocess.Popen(
+            [self.binary, "exec", "-i", name, "/bin/bash", "-c", command],
+            stdin=subprocess.PIPE,
             stdout=log,
             stderr=subprocess.STDOUT,
         )

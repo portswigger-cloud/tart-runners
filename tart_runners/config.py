@@ -31,6 +31,8 @@ class VM:
     password: str
     cpu: int
     memory_gb: int
+    display: str | None = None
+    disk_gb: int | None = None
 
 
 @dataclass(frozen=True)
@@ -77,7 +79,7 @@ def parse(data, *, home, host, hardware):
     vm = _table(
         top["vm"], "vm",
         required=("image",),
-        optional=("insecure", "username", "password"),
+        optional=("insecure", "username", "password", "display", "disk_gb"),
     )
     runner = _table(top.get("runner", {}), "runner", optional=("version",))
     host_table = _table(top.get("host", {}), "host", optional=("max_vm_hours",))
@@ -87,6 +89,10 @@ def parse(data, *, home, host, hardware):
     version = _get(runner, "version", str, "latest", "runner.version")
     if version != "latest" and not re.fullmatch(r"\d+(\.\d+)+", version):
         raise ConfigError(f'runner.version must be "latest" or a version like "2.337.0", not {version!r}')
+
+    display = _get(vm, "display", str, None, "vm.display")
+    if display is not None and not re.fullmatch(r"[1-9]\d*x[1-9]\d*", display):
+        raise ConfigError(f'vm.display must be a size like "1920x1080", not {display!r}')
 
     return Config(
         host=host,
@@ -104,6 +110,8 @@ def parse(data, *, home, host, hardware):
             password=_get(vm, "password", str, "admin", "vm.password"),
             cpu=machine.cpu,
             memory_gb=machine.vm_memory_gb,
+            display=display,
+            disk_gb=_positive(vm, "disk_gb", "vm") if "disk_gb" in vm else None,
         ),
         runner_version=version,
         slots=machine.slots,

@@ -41,8 +41,20 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.github.runner_group, "Default")
         self.assertEqual((config.vm.username, config.vm.password), ("admin", "admin"))
         self.assertFalse(config.vm.insecure)
+        self.assertIsNone(config.vm.display)
+        self.assertIsNone(config.vm.disk_gb)
         self.assertEqual(config.runner_version, "latest")
         self.assertEqual(config.max_vm_hours, 24)
+
+    def test_display(self):
+        self.assertEqual(load().vm.display, "1920x1080")
+        with self.assertRaisesRegex(ConfigError, "vm.display"):
+            load(MINIMAL.replace('image = "registry/image:tag"', 'image = "registry/image:tag"\ndisplay = "big"'))
+
+    def test_disk_size(self):
+        self.assertEqual(load().vm.disk_gb, 500)
+        with self.assertRaisesRegex(ConfigError, "vm.disk_gb"):
+            load(MINIMAL.replace('image = "registry/image:tag"', 'image = "registry/image:tag"\ndisk_gb = 0'))
 
     def test_machine_is_chosen_by_cores_and_memory(self):
         config = load(hardware=(12, 48))

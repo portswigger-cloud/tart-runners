@@ -81,19 +81,16 @@ class Guest:
             timeout=300,
         )
 
-    def start_runner(self, jit_config, log):
-        # The config goes over stdin so it never appears in the host's process list. Jobs
-        # inherit the runner's PATH, and run.sh doesn't read .path (only the runner's service
-        # wrapper, runsvc.sh, does), so set it here as runsvc.sh would.
-        process = subprocess.Popen(
-            self._ssh(
-                "read -r config && PATH=$(cat actions-runner/.path)"
-                ' && exec actions-runner/run.sh --jitconfig "$config"'
-            ),
-            stdin=subprocess.PIPE,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            env=self._env,
+    def start_runner(self, jit_config, log, tart, vm):
+        # The runner starts through Tart's guest agent, not SSH, so jobs run in the GUI login
+        # session and can open windows. The config goes over stdin so it never appears in the
+        # host's process list. Jobs inherit the runner's PATH, and run.sh doesn't read .path
+        # (only the runner's service wrapper, runsvc.sh, does), so set it here as runsvc.sh would.
+        process = tart.exec(
+            vm,
+            'read -r config && cd "$HOME" && PATH=$(cat actions-runner/.path)'
+            ' && exec actions-runner/run.sh --jitconfig "$config"',
+            log,
         )
         process.stdin.write(jit_config.encode() + b"\n")
         process.stdin.close()
