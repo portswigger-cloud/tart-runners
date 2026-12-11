@@ -90,7 +90,8 @@ class Slot:
         self._status("cloning", self.config.vm.image)
         with self._lock("clone"):
             self.tart.clone(self.config.vm.image, self.vm, self.config.vm.insecure)
-        self.tart.configure(self.vm, self.config.vm.cpu, self.config.vm.memory_gb, self.config.vm.display)
+        settings = self.config.vm
+        self.tart.configure(self.vm, settings.cpu, settings.memory_gb, settings.display, settings.disk_gb)
         log.debug("cloned %s with MAC %s", self.vm, self.tart.mac(self.vm))
 
         self._status("booting")

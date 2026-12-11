@@ -32,6 +32,7 @@ class VM:
     cpu: int
     memory_gb: int
     display: str | None = None
+    disk_gb: int | None = None
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,7 @@ def parse(data, *, home, host, hardware):
     vm = _table(
         top["vm"], "vm",
         required=("image",),
-        optional=("insecure", "username", "password", "display"),
+        optional=("insecure", "username", "password", "display", "disk_gb"),
     )
     runner = _table(top.get("runner", {}), "runner", optional=("version",))
     host_table = _table(top.get("host", {}), "host", optional=("max_vm_hours",))
@@ -110,6 +111,7 @@ def parse(data, *, home, host, hardware):
             cpu=machine.cpu,
             memory_gb=machine.vm_memory_gb,
             display=display,
+            disk_gb=_positive(vm, "disk_gb", "vm") if "disk_gb" in vm else None,
         ),
         runner_version=version,
         slots=machine.slots,

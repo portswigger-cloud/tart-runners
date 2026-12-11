@@ -18,7 +18,7 @@ class Tart:
     def clone(self, image, name, insecure=False):
         self._run("clone", image, name, *(["--insecure"] if insecure else []), timeout=None)
 
-    def configure(self, name, cpu=None, memory_gb=None, display=None):
+    def configure(self, name, cpu=None, memory_gb=None, display=None, disk_gb=None):
         args = []
         if cpu:
             args += ["--cpu", str(cpu)]
@@ -26,6 +26,8 @@ class Tart:
             args += ["--memory", str(memory_gb * 1024)]
         if display:
             args += ["--display", display]
+        if disk_gb:
+            args += ["--disk-size", str(disk_gb)]
         if args:
             self._run("set", name, *args)
 

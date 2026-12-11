@@ -14,6 +14,9 @@ GUI login session and can open windows. The image needs the guest agent running 
 `vm.username`. To send input and capture the screen, jobs also need the image to grant the guest agent those
 permissions, which needs a signed guest agent (0.14 or later). Current Cirrus Labs images have all of this.
 
+`vm.display` fixes the VM's screen size, for jobs that compare screenshots. `vm.disk_gb` grows the image's disk before
+boot, and the guest agent's daemon then expands the filesystem to fill it.
+
 It's plain Python 3.11+ with no dependencies, inspired by [Sand](https://github.com/khoi/sand).
 
 ## Configuration

@@ -14,6 +14,7 @@ insecure = false               # true for a plain-HTTP registry
 username = "admin"
 password = "admin"
 display = "1920x1080"          # optional; jobs that compare screenshots need a fixed size
+disk_gb = 500                  # optional; grows the image's disk, never shrinks it
 
 [runner]
 version = "latest"             # or pin, e.g. "2.337.0"

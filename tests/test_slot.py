@@ -62,8 +62,8 @@ class FakeTart:
         self.calls.append(("clone", image, name, insecure))
         self.vms.add(name)
 
-    def configure(self, name, cpu, memory_gb, display):
-        self.calls.append(("configure", name, display))
+    def configure(self, name, cpu, memory_gb, display, disk_gb):
+        self.calls.append(("configure", name, display, disk_gb))
 
     def wait_for_agent(self, name, timeout):
         self.calls.append(("wait_for_agent", name))
@@ -132,7 +132,7 @@ def config(slots=2):
     return Config(
         host="Mini",
         github=GitHubConfig("org", 1, Path("/key.pem"), "Default", ("self-hosted", "x")),
-        vm=VM("registry/image:tag", True, "admin", "admin", None, None, "1920x1080"),
+        vm=VM("registry/image:tag", True, "admin", "admin", None, None, "1920x1080", 500),
         runner_version="latest",
         slots=slots,
         max_vm_hours=24,
@@ -177,7 +177,7 @@ class SlotTest(unittest.TestCase):
         self.assertTrue(name.startswith("mini-1-"))
         self.assertEqual((labels, group), (("self-hosted", "x"), 1))
         self.assertEqual(self.github.deleted, [99])
-        self.assertIn(("configure", "tart-runners-1", "1920x1080"), self.tart.calls)
+        self.assertIn(("configure", "tart-runners-1", "1920x1080", 500), self.tart.calls)
         self.assertLess(
             self.tart.calls.index(("wait_for_agent", "tart-runners-1")),
             self.tart.calls.index(("start_runner", "tart-runners-1")),
