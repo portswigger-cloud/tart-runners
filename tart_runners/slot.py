@@ -90,7 +90,7 @@ class Slot:
         self._status("cloning", self.config.vm.image)
         with self._lock("clone"):
             self.tart.clone(self.config.vm.image, self.vm, self.config.vm.insecure)
-        self.tart.configure(self.vm, self.config.vm.cpu, self.config.vm.memory_gb)
+        self.tart.configure(self.vm, self.config.vm.cpu, self.config.vm.memory_gb, self.config.vm.display)
         log.debug("cloned %s with MAC %s", self.vm, self.tart.mac(self.vm))
 
         self._status("booting")
@@ -105,11 +105,14 @@ class Slot:
                 log.debug("SSH to %s is up", ip)
                 guest.install_runner(tarball)
                 log.debug("installed %s", tarball.name)
+                guest.allow_ui_automation()
+                self.tart.wait_for_agent(self.vm, BOOT_TIMEOUT)
+                log.debug("guest agent in %s is up", self.vm)
                 name = runner_name(self.config.host, self.slot)
                 runner_id, jit_config = self.github.jit_config(name, self.config.github.labels, group_id)
                 log.info("registered runner %s", name)
                 self._status("ready", name)
-                self._wait(guest.start_runner(jit_config, vm_log), vm, runner_id)
+                self._wait(guest.start_runner(jit_config, vm_log, self.tart, self.vm), vm, runner_id)
             finally:
                 if runner_id is not None:
                     try:

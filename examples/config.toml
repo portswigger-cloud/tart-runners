@@ -13,6 +13,7 @@ image = "ghcr.io/cirruslabs/macos-tahoe-xcode:latest"
 insecure = false               # true for a plain-HTTP registry
 username = "admin"
 password = "admin"
+display = "1920x1080"          # optional; jobs that compare screenshots need a fixed size
 
 [runner]
 version = "latest"             # or pin, e.g. "2.337.0"

@@ -22,6 +22,8 @@ SSH_OPTIONS = [
 ]
 
 RUNNER_TARBALL = "actions-runner.tar.gz"
+GUEST_AGENT = "/opt/homebrew/bin/tart-guest-agent"
+UI_AUTOMATION_SERVICES = ("Accessibility", "ScreenCapture", "PostEvent")
 
 
 class GuestError(Exception):
@@ -81,19 +83,31 @@ class Guest:
             timeout=300,
         )
 
-    def start_runner(self, jit_config, log):
-        # The config goes over stdin so it never appears in the host's process list. Jobs
-        # inherit the runner's PATH, and run.sh doesn't read .path (only the runner's service
-        # wrapper, runsvc.sh, does), so set it here as runsvc.sh would.
-        process = subprocess.Popen(
-            self._ssh(
-                "read -r config && PATH=$(cat actions-runner/.path)"
-                ' && exec actions-runner/run.sh --jitconfig "$config"'
-            ),
-            stdin=subprocess.PIPE,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            env=self._env,
+    def allow_ui_automation(self):
+        # macOS holds the guest agent responsible for everything a job starts, so these grants
+        # let jobs send input and capture the screen. Writing them needs SIP off in the image.
+        self.run(
+            f"agent=$(realpath {GUEST_AGENT}) || exit 1;"
+            ' for db in "/Library/Application Support/com.apple.TCC/TCC.db"'
+            ' "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do'
+            f" for service in {' '.join(UI_AUTOMATION_SERVICES)}; do"
+            ' sudo -n sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client_type, client,'
+            " auth_value, auth_reason, auth_version, indirect_object_identifier_type,"
+            " indirect_object_identifier)"
+            " VALUES ('kTCCService$service', 1, '$agent', 2, 0, 1, NULL, 'UNUSED')\" || exit 1;"
+            " done; done"
+        )
+
+    def start_runner(self, jit_config, log, tart, vm):
+        # The runner starts through Tart's guest agent, not SSH, so jobs run in the GUI login
+        # session and can open windows. The config goes over stdin so it never appears in the
+        # host's process list. Jobs inherit the runner's PATH, and run.sh doesn't read .path
+        # (only the runner's service wrapper, runsvc.sh, does), so set it here as runsvc.sh would.
+        process = tart.exec(
+            vm,
+            'read -r config && cd "$HOME" && PATH=$(cat actions-runner/.path)'
+            ' && exec actions-runner/run.sh --jitconfig "$config"',
+            log,
         )
         process.stdin.write(jit_config.encode() + b"\n")
         process.stdin.close()
