@@ -85,16 +85,21 @@ class Guest:
 
     def allow_ui_automation(self):
         # macOS holds the guest agent responsible for everything a job starts, so these grants
-        # let jobs send input and capture the screen. Writing them needs SIP off in the image.
+        # let jobs send input and capture the screen. macOS ignores a grant that doesn't carry
+        # the agent's code requirement. Writing them needs SIP off in the image.
         self.run(
             f"agent=$(realpath {GUEST_AGENT}) || exit 1;"
+            " requirement=$(codesign -d -r- \"$agent\" 2>/dev/null | sed -n 's/^designated => //p');"
+            " blob=$(mktemp) && printf '%s' \"$requirement\" | csreq -r- -b \"$blob\";"
+            " csreq=$(xxd -p \"$blob\" | tr -d '\\n');"
+            ' [ -n "$requirement" ] && [ -n "$csreq" ] || exit 1;'
             ' for db in "/Library/Application Support/com.apple.TCC/TCC.db"'
             ' "$HOME/Library/Application Support/com.apple.TCC/TCC.db"; do'
             f" for service in {' '.join(UI_AUTOMATION_SERVICES)}; do"
             ' sudo -n sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client_type, client,'
-            " auth_value, auth_reason, auth_version, indirect_object_identifier_type,"
+            " auth_value, auth_reason, auth_version, csreq, indirect_object_identifier_type,"
             " indirect_object_identifier)"
-            " VALUES ('kTCCService$service', 1, '$agent', 2, 0, 1, NULL, 'UNUSED')\" || exit 1;"
+            " VALUES ('kTCCService$service', 1, '$agent', 2, 0, 1, X'$csreq', NULL, 'UNUSED')\" || exit 1;"
             " done; done"
         )
 
