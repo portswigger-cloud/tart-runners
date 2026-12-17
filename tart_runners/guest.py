@@ -86,10 +86,12 @@ class Guest:
         # session and can open windows. The config goes over stdin so it never appears in the
         # host's process list. Jobs inherit the runner's PATH, and run.sh doesn't read .path
         # (only the runner's service wrapper, runsvc.sh, does), so set it here as runsvc.sh would.
+        # The guest agent's session has no locale, so jobs would see US-ASCII. This is the value
+        # they had when the runner started over SSH.
         process = tart.exec(
             vm,
             'read -r config && cd "$HOME" && PATH=$(cat actions-runner/.path)'
-            ' && exec actions-runner/run.sh --jitconfig "$config"',
+            ' && LC_CTYPE=C.UTF-8 exec actions-runner/run.sh --jitconfig "$config"',
             log,
         )
         process.stdin.write(jit_config.encode() + b"\n")

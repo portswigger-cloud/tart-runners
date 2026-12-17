@@ -25,3 +25,8 @@ class GuestTest(unittest.TestCase):
         process.stdin.write.assert_called_once_with(b"s3cret\n")
         process.stdin.close.assert_called_once_with()
         subprocess.run(["/bin/bash", "-n", "-c", tart.command], check=True)
+
+    def test_runner_gets_a_utf8_locale(self):
+        tart = FakeTart()
+        self.guest.start_runner("s3cret", None, tart, "tart-runners-1")
+        self.assertIn("LC_CTYPE=C.UTF-8 exec actions-runner/run.sh", tart.command)
