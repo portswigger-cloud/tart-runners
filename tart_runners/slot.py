@@ -106,6 +106,7 @@ class Slot:
                 log.debug("SSH to %s is up", ip)
                 guest.install_runner(tarball)
                 log.debug("installed %s", tarball.name)
+                guest.make_agent_interactive()
                 self.tart.wait_for_agent(self.vm, BOOT_TIMEOUT)
                 log.debug("guest agent in %s is up", self.vm)
                 name = runner_name(self.config.host, self.slot)

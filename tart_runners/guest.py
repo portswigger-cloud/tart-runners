@@ -22,6 +22,8 @@ SSH_OPTIONS = [
 ]
 
 RUNNER_TARBALL = "actions-runner.tar.gz"
+AGENT = "org.cirruslabs.tart-guest-agent"
+AGENT_PLIST = f"/Library/LaunchAgents/{AGENT}.plist"
 
 
 class GuestError(Exception):
@@ -79,6 +81,22 @@ class Guest:
             f" && tar -xzf {RUNNER_TARBALL} -C actions-runner && rm {RUNNER_TARBALL}"
             f" && /bin/zsh -lc 'echo $PATH' > actions-runner/.path",
             timeout=300,
+        )
+
+    def make_agent_interactive(self):
+        # Jobs are children of the guest agent. macOS runs a launch agent with no ProcessType at
+        # utility priority, where sleeps and timers fire tens of milliseconds late, which slows
+        # anything that polls and fails tests that assert on timing. Interactive gives jobs the
+        # timers an app gets. A separate launch agent for the runner would get them too, but lose
+        # the screen and input permissions the image grants the guest agent.
+        domain = "gui/$(id -u)"
+        self.run(
+            f"for i in $(seq 60); do launchctl print {domain}/{AGENT} > /dev/null 2>&1 && break; sleep 1; done"
+            f" && sudo -n plutil -replace ProcessType -string Interactive {AGENT_PLIST}"
+            f" && launchctl bootout {domain}/{AGENT}"
+            f" && for i in $(seq 30); do launchctl bootstrap {domain} {AGENT_PLIST} 2> /dev/null && exit 0; sleep 1; done"
+            f"; echo 'could not restart the guest agent' >&2; exit 1",
+            timeout=150,
         )
 
     def start_runner(self, jit_config, log, tart, vm):

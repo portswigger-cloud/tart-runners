@@ -123,6 +123,9 @@ class FakeGuest:
     def install_runner(self, tarball):
         self.tarball = tarball
 
+    def make_agent_interactive(self):
+        pass
+
     def start_runner(self, jit_config, log, tart, vm):
         tart.calls.append(("start_runner", vm))
         return self.job or Process(self.runner_exit)
@@ -183,6 +186,15 @@ class SlotTest(unittest.TestCase):
             self.tart.calls.index(("start_runner", "tart-runners-1")),
         )
         self.assertEqual(read_status(self.home, 1)["state"], "ready")
+
+    def test_makes_the_guest_agent_interactive_before_waiting_for_it(self):
+        restart = lambda guest: self.tart.calls.append("make_agent_interactive")
+        with mock.patch.object(FakeGuest, "make_agent_interactive", restart):
+            self.slot().run_once()
+        self.assertLess(
+            self.tart.calls.index("make_agent_interactive"),
+            self.tart.calls.index(("wait_for_agent", "tart-runners-1")),
+        )
 
     def test_removes_the_vm_when_ssh_never_comes_up(self):
         FakeGuest.fail_on = "ssh"

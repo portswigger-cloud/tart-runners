@@ -30,3 +30,12 @@ class GuestTest(unittest.TestCase):
         tart = FakeTart()
         self.guest.start_runner("s3cret", None, tart, "tart-runners-1")
         self.assertIn("LC_CTYPE=C.UTF-8 exec actions-runner/run.sh", tart.command)
+
+    def test_guest_agent_is_restarted_as_an_interactive_launch_agent(self):
+        with mock.patch.object(self.guest, "run") as run:
+            self.guest.make_agent_interactive()
+        command = run.call_args.args[0]
+        plist = "/Library/LaunchAgents/org.cirruslabs.tart-guest-agent.plist"
+        self.assertIn(f"plutil -replace ProcessType -string Interactive {plist}", command)
+        self.assertLess(command.index("launchctl bootout"), command.index("launchctl bootstrap"))
+        subprocess.run(["/bin/bash", "-n", "-c", command], check=True)
